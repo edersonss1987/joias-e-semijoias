@@ -141,3 +141,10 @@ instance/
 .pixi/*
 !.pixi/config.toml
 .ruff_cache/
+
+
+# Bancos de dados SQLite
+*.sqlite
+*.sqlite3
+*.sqlite_*
+*.db
