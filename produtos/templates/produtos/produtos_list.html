@@ -1,0 +1,241 @@
+
+{% extends 'base.html' %}
+
+{% block title %}
+Cadastro de Produtos
+{% endblock %}
+
+{% block page_header %}
+Cadastro de Produtos
+{% endblock %}
+
+
+{% block content %}
+
+<div class="card shadow-sm">
+
+    <!-- CABEÇALHO -->
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+
+        <div>
+            <h5 class="mb-0">Produtos cadastrados</h5>
+            <small class="text-muted">
+                Gerenciamento de produtos
+            </small>
+        </div>
+
+        <a href="{% url 'produtos_cadastro' %}" class="btn btn-primary">
+            + Novo Produto
+        </a>
+
+    </div>
+
+    <!-- FILTRO DE STATUS -->
+    <div class="card-body border-bottom">
+
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+
+            <span class="fw-semibold me-2">Status:</span>
+
+            <a href="?status=todos&busca={{ busca|urlencode }}"
+            class="btn btn-sm {% if status_filtro == 'todos' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+                Ambos
+            </a>
+
+            <a href="?status=ativos&busca={{ busca|urlencode }}"
+            class="btn btn-sm {% if status_filtro == 'ativos' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+                Ativos
+            </a>
+
+            <a href="?status=inativos&busca={{ busca|urlencode }}"
+            class="btn btn-sm {% if status_filtro == 'inativos' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+                Inativos
+            </a>
+
+        </div>
+
+    </div>
+
+
+    <!-- PESQUISA -->
+    <div class="card-body">
+
+        <form method="GET" class="row g-2 mb-4">
+
+            <div class="col-md-6">
+
+                <input
+                    type="text"
+                    name="busca"
+                    class="form-control"
+                    placeholder="Pesquisar produto..."
+                    value="{{ request.GET.busca }}"
+                >
+
+            </div>
+
+            <div class="col-md-2">
+
+                <button type="submit" class="btn btn-outline-primary w-100">
+                    Pesquisar
+                </button>
+
+            </div>
+
+            <div class="col-md-2">
+
+                <a href="{% url 'produtos_list' %}"
+                   class="btn btn-outline-secondary w-100">
+                    Limpar
+                </a>
+
+            </div>
+
+        </form>
+
+
+        <!-- TABELA DE PRODUTOS -->
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle">
+
+                <thead class="table-light">
+
+                    <tr>
+                        <th>ID</th>
+                        <th>nome</th>
+                        <th>Descrição</th>
+                        <th>Preço de Custo</th>
+                        <th>Preço Final</th>
+                        <th>Estoque</th>
+                        <th>Status</th>
+                        <th class="text-center">Ações</th>
+                    </tr>
+
+                </thead>
+
+
+                <tbody>
+                    {% for produto in produtos %}
+
+                    <tr>
+
+                        <td>{{ produto.id }}</td>
+                        <td>{{ produto.nome }}</td>
+                        <td>
+                            {{ produto.descricao|default:"-"|truncatechars:40 }}
+                        </td>
+
+                        <td>
+                            R$ {{ produto.preco_compra|floatformat:2 }}
+                        </td>
+
+                        <td>
+                            R$ {{ produto.preco|floatformat:2 }}
+                        </td>
+
+                        <td>
+                            {{ produto.estoque }}
+                        </td>
+
+                        <td>
+
+                            {% if produto.ativo %}
+
+                                <span class="badge bg-success">
+                                    Ativo
+                                </span>
+
+                            {% else %}
+
+                                <span class="badge bg-danger">
+                                    Inativo
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+                        <td class="text-center">
+
+                            <a href="{% url 'produtos_editar' produto.id %}"
+                               class="btn btn-sm btn-outline-primary">
+                                Editar
+                            </a>
+
+                            <form method="POST"
+                                action="{% url 'produtos_excluir' produto.id %}"
+                                style="display: inline;">
+
+                                {% csrf_token %}
+
+                                <button type="submit"
+                                        class="btn btn-sm btn-outline-danger"
+                                        onclick="return confirm('Deseja realmente excluir este produto?')">
+
+                                    Excluir
+
+                                </button>
+
+                            </form>
+
+                        </td>
+
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+
+                        <td colspan="7" class="text-center text-muted py-4">
+
+                            Nenhum produto cadastrado.
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+<script>
+    const precoCompra = document.getElementById('id_preco_compra');
+    const percentual = document.getElementById('id_percentual_de_acrescimo');
+    const taxaMaquininha = document.getElementById('id_taxa_maquininha'); // <-- Novo
+    const precoVenda = document.getElementById('preco_venda');
+
+    function calcularPrecoVenda() {
+        let compra = parseFloat(precoCompra.value) || 0;
+        let acrescimo = parseFloat(percentual.value) || 0;
+        let taxa = parseFloat(taxaMaquininha.value) || 0; // <-- Novo
+
+        // Soma os percentuais
+        let percentualTotal = acrescimo + taxa;
+        
+        // Calcula o valor final
+        let venda = compra * (1 + percentualTotal / 100);
+
+        precoVenda.value = venda.toLocaleString('pt-BR', {
+            style: 'currency',
+            currency: 'BRL'
+        });
+    }
+
+    precoCompra.addEventListener('input', calcularPrecoVenda);
+    percentual.addEventListener('input', calcularPrecoVenda);
+    taxaMaquininha.addEventListener('input', calcularPrecoVenda); // <-- Novo
+
+    // No arquivo de edição (produtos_editar.html), lembre-se de chamar a função ao carregar:
+    // calcularPrecoVenda(); 
+</script>

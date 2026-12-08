@@ -1,0 +1,314 @@
+{% extends 'base.html' %}
+
+{% block title %}
+Editar Cliente
+{% endblock %}
+
+{% block page_header %}
+Editar Cliente
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .foto-container { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 15px; }
+    .foto-preview { width: 150px; height: 150px; border-radius: 50%; background-color: #e9ecef; object-fit: cover; display: flex; align-items: center; justify-content: center; overflow: hidden; border: 3px solid #dee2e6; }
+    .foto-preview img { width: 100%; height: 100%; object-fit: cover; }
+    .foto-preview svg { width: 80px; height: 80px; fill: #adb5bd; }
+    .botoes-foto { display: flex; gap: 10px; margin-top: 15px; }
+    .btn-foto { width: 45px; height: 45px; border-radius: 10px; display: flex; align-items: center; justify-content: center; border: 1px solid #dee2e6; background-color: #fff; cursor: pointer; transition: all 0.2s; font-size: 20px; }
+    .btn-foto:hover { background-color: #f8f9fa; }
+    .btn-foto.upload { color: #0d6efd; border-color: #0d6efd; }
+    .btn-foto.camera { color: #198754; border-color: #198754; }
+    .btn-foto.confirmar { color: #0d6efd; border-color: #0d6efd; display: none; }
+    .btn-foto.lixeira { color: #dc3545; border-color: #dc3545; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-white p-3">
+        <h5 class="mb-1">Editar Cliente</h5>
+        <small class="text-muted">Atualize as informações do cliente. Código: {{ cliente.id }}</small>
+    </div>
+
+    <div class="card-body p-4">
+
+        <!-- MENSAGENS -->
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <!-- FORMULÁRIO PRINCIPAL -->
+        <form method="POST" enctype="multipart/form-data" id="form-principal">
+            {% csrf_token %}
+
+            {% if form.errors %}
+                <div class="alert alert-danger">
+                    Verifique os campos destacados e tente novamente.
+                </div>
+            {% endif %}
+
+            <!-- DADOS PESSOAIS -->
+            <h6 class="text-primary mb-3">Dados pessoais</h6>
+            
+            <div class="row g-3 align-items-center">
+                
+                <!-- BLOCO DA FOTO DO CLIENTE -->
+                <div class="col-md-3">
+                    <div class="foto-container">
+                        
+                        <!-- Área de Preview -->
+                        <div class="foto-preview" id="foto-preview">
+                            {% if cliente.foto %}
+                                <img src="{{ cliente.foto.url }}?v={{ cliente.id }}" alt="Foto do Cliente" id="imagem-atual">
+                            {% else %}
+                                <svg viewBox="0 0 24 24">
+                                    <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                                </svg>
+                            {% endif %}
+                        </div>
+
+                        <!-- Input de arquivo escondido -->
+                        <div class="d-none">
+                            {{ form.foto }}
+                        </div>
+
+                        <!-- Botões -->
+                        <div class="botoes-foto">
+                            <button type="button" class="btn-foto upload" onclick="document.getElementById('id_foto').click()" title="Importar Imagem">
+                                📤
+                            </button>
+                            
+                            <button type="button" class="btn-foto camera" id="btn-ligar-camera" title="Abrir Câmera">
+                                📷
+                            </button>
+
+                            <button type="button" class="btn-foto confirmar" id="btn-tirar-foto" title="Confirmar Foto">
+                                ✓
+                            </button>
+
+                            <!-- BOTÃO LIXEIRA (Envia o formulário de exclusão externo) -->
+                            {% if cliente.foto %}
+                                <button type="submit" form="form-excluir-foto" class="btn-foto lixeira" title="Excluir Foto" onclick="return confirm('Tem certeza que deseja remover a foto?')">
+                                    🗑️
+                                </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CAMPOS DE TEXTO -->
+                <div class="col-md-9">
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label class="form-label">Nome completo *</label>
+                            {{ form.nome }}
+                            {{ form.nome.errors }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Data de nascimento</label>
+                            {{ form.data_nascimento }}
+                            {{ form.data_nascimento.errors }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">E-mail</label>
+                            {{ form.email }}
+                            {{ form.email.errors }}
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Celular</label>
+                            {{ form.celular }}
+                            {{ form.celular.errors }}
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Telefone</label>
+                            {{ form.telefone }}
+                            {{ form.telefone.errors }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ÁREA DA CÂMERA -->
+            <div class="row mt-3" id="camera-container" style="display: none;">
+                <div class="col-md-12 text-center">
+                    <video id="video" width="100%" max-width="400" autoplay class="rounded shadow-sm border"></video>
+                    <canvas id="canvas" style="display: none;"></canvas>
+                </div>
+            </div>
+
+            <hr class="my-4">
+
+            <!-- ENDEREÇO -->
+            <h6 class="text-primary mb-3">Endereço</h6>
+
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">CEP</label>
+                    {{ form.cep }}
+                    <div id="cep_status" class="form-text">Digite o CEP para consultar o endereço.</div>
+                    {{ form.cep.errors }}
+                </div>
+                <div class="col-md-9">
+                    <label class="form-label">Endereço</label>
+                    {{ form.endereco }}
+                    {{ form.endereco.errors }}
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Complemento</label>
+                    {{ form.complemento }}
+                    {{ form.complemento.errors }}
+                </div>
+            </div>
+
+            <hr class="my-4">
+
+            <!-- STATUS -->
+            <div class="form-check form-switch mb-4">
+                {{ form.ativo }}
+                <label class="form-check-label">Cliente ativo</label>
+            </div>
+
+            <!-- BOTÕES DO FORMULÁRIO PRINCIPAL -->
+            <div class="d-flex justify-content-end gap-2">
+                <a href="{% url 'clientes_list' %}" class="btn btn-outline-secondary">Cancelar</a>
+                <button type="submit" class="btn btn-primary">Salvar Alterações</button>
+            </div>
+
+        </form>
+
+    </div>
+</div>
+
+<!-- FORMULÁRIO INVISÍVEL EXTERNO PARA EXCLUIR A FOTO -->
+{% if cliente.foto %}
+<form id="form-excluir-foto" method="POST" action="{% url 'clientes_excluir_foto' cliente.id %}" class="d-none">
+    {% csrf_token %}
+</form>
+{% endif %}
+
+{% endblock %}
+
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    
+    // ==========================================
+    // 1. LÓGICA DO CEP (VIA CEP)
+    // ==========================================
+    const campoCep = document.getElementById('id_cep');
+    const campoEndereco = document.getElementById('id_endereco');
+    const campoComplemento = document.getElementById('id_complemento');
+    const cepStatus = document.getElementById('cep_status');
+
+    async function consultarCep() {
+        const cep = campoCep.value.replace(/\D/g, '');
+        if (cep.length !== 8) {
+            cepStatus.textContent = 'Digite um CEP válido com 8 números.';
+            cepStatus.className = 'form-text text-danger';
+            return;
+        }
+        cepStatus.textContent = 'Consultando CEP...';
+        cepStatus.className = 'form-text text-primary';
+        try {
+            const resposta = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+            const dados = await resposta.json();
+            if (dados.erro) {
+                cepStatus.textContent = 'CEP não encontrado.';
+                cepStatus.className = 'form-text text-danger';
+                return;
+            }
+            const endereco = [dados.logradouro, dados.bairro, dados.localidade, dados.uf].filter(Boolean);
+            campoEndereco.value = endereco.join(' - ');
+            if (dados.complemento) campoComplemento.value = dados.complemento;
+            cepStatus.textContent = 'Endereço localizado!';
+            cepStatus.className = 'form-text text-success';
+        } catch (erro) {
+            cepStatus.textContent = 'Erro ao consultar CEP.';
+            cepStatus.className = 'form-text text-danger';
+        }
+    }
+
+    if (campoCep) {
+        campoCep.addEventListener('blur', consultarCep);
+    }
+
+    // ==========================================
+    // 2. LÓGICA DA FOTO (UPLOAD E CÂMERA)
+    // ==========================================
+    const inputFoto = document.getElementById('id_foto');
+    const fotoPreview = document.getElementById('foto-preview');
+    const btnLigarCamera = document.getElementById('btn-ligar-camera');
+    const btnTirarFoto = document.getElementById('btn-tirar-foto');
+    const cameraContainer = document.getElementById('camera-container');
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    let stream = null;
+
+    function atualizarPreview(file) {
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                fotoPreview.innerHTML = `<img src="${e.target.result}" alt="Preview">`;
+            }
+            reader.readAsDataURL(file);
+        }
+    }
+
+    if (inputFoto) {
+        inputFoto.addEventListener('change', function() {
+            if (this.files && this.files[0]) {
+                atualizarPreview(this.files[0]);
+            }
+        });
+    }
+
+    if (btnLigarCamera) {
+        btnLigarCamera.addEventListener('click', async () => {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                video.srcObject = stream;
+                cameraContainer.style.display = 'block';
+                btnLigarCamera.style.display = 'none';
+                btnTirarFoto.style.display = 'flex';
+            } catch (err) {
+                alert('Erro ao acessar a câmera: ' + err.message);
+            }
+        });
+    }
+
+    if (btnTirarFoto) {
+        btnTirarFoto.addEventListener('click', () => {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+            const imageDataUrl = canvas.toDataURL('image/jpeg');
+
+            fetch(imageDataUrl)
+                .then(res => res.blob())
+                .then(blob => {
+                    const file = new File([blob], "foto_cliente.jpg", { type: "image/jpeg" });
+                    const dataTransfer = new DataTransfer();
+                    dataTransfer.items.add(file);
+                    inputFoto.files = dataTransfer.files;
+                    
+                    atualizarPreview(file);
+                    btnTirarFoto.style.display = 'none';
+                    btnLigarCamera.style.display = 'flex';
+                    if (stream) {
+                        stream.getTracks().forEach(track => track.stop());
+                        cameraContainer.style.display = 'none';
+                    }
+                });
+        });
+    }
+});
+</script>
+{% endblock %}

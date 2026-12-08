@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+
+{% block title %}Novo Usuário{% endblock %}
+{% block page_header %}Novo Usuário{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0">Cadastrar Novo Login</h5>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST">
+                    {% csrf_token %}
+                    
+                    {% if form.errors %}
+                        <div class="alert alert-danger">Verifique os campos abaixo.</div>
+                    {% endif %}
+
+                    <div class="mb-3">
+                        <label class="form-label">E-mail de Acesso *</label>
+                        {{ form.email }}
+                        {{ form.email.errors }}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Senha *</label>
+                        {{ form.password1 }}
+                        {{ form.password1.errors }}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Confirme a Senha *</label>
+                        {{ form.password2 }}
+                        {{ form.password2.errors }}
+                    </div>
+
+                    <!-- NOVO CAMPO: ESCOLHER PERFIL -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">Perfil de Acesso *</label>
+                        <select name="perfil" class="form-select" required>
+                            <option value="">Selecione um perfil...</option>
+                            {% for p in perfis %}
+                                <option value="{{ p.id }}">{{ p.nome_perfil }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'listar_usuarios' %}" class="btn btn-outline-secondary">Cancelar</a>
+                        <button type="submit" class="btn btn-primary">Criar Usuário</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

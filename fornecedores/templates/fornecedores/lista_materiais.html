@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+
+{% block title %}Materiais e Insumos{% endblock %}
+{% block page_header %}Gestão de Insumos{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-1">Materiais de Consumo</h4>
+        <p class="text-muted mb-0">Sacolas, tags, papelaria e escritório.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'registrar_compra' %}" class="btn btn-success">
+            + Registrar Compra
+        </a>
+        <a href="{% url 'cadastrar_material' %}" class="btn btn-primary">
+            + Novo Material
+        </a>
+    </div>
+</div>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4" style="width: 60px;">Foto</th>
+                        <th>Material</th>
+                        <th>Tipo</th>
+                        <th class="text-center">Estoque</th>
+                        <th class="text-center">Status</th>
+                        <th class="text-center pe-4">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for m in materiais %}
+                    <tr>
+                        <td class="ps-4">
+                            {% if m.foto %}
+                                <img src="{{ m.foto.url }}" alt="{{ m.nome }}" style="width: 45px; height: 45px; object-fit: cover; border-radius: 5px; border: 1px solid #dee2e6;">
+                            {% else %}
+                                <div class="bg-light rounded d-flex align-items-center justify-content-center" style="width: 45px; height: 45px;">📦</div>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <strong>{{ m.nome }}</strong><br>
+                            <small class="text-muted">Unidade: {{ m.unidade_medida }}</small>
+                        </td>
+                        <td>{{ m.get_tipo_display }}</td>
+                        <td class="text-center">
+                            <h5 class="mb-0">{{ m.estoque_atual }}</h5>
+                            <small class="text-muted">Mín: {{ m.estoque_minimo }}</small>
+                        </td>
+                        <td class="text-center">
+                            {% if m.ativo %}
+                                <span class="badge bg-success">Ativo</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Inativo</span>
+                            {% endif %}
+                            
+                            {% if m.estoque_atual <= m.estoque_minimo and m.ativo %}
+                                <br><span class="badge bg-danger mt-1">⚠️ Comprar</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center pe-4">
+                            <a href="{% url 'editar_material' m.id %}" class="btn btn-sm btn-outline-primary" title="Editar">✏️</a>
+                            
+                            <form method="POST" action="{% url 'excluir_material' m.id %}" style="display: inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Excluir" onclick="return confirm('Tem certeza que deseja ocultar este material?')">🗑️</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-5">Nenhum material cadastrado.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

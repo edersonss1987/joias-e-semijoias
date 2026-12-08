@@ -1,0 +1,211 @@
+{% extends 'base.html' %}
+
+{% block title %}
+Campanhas de Marketing
+{% endblock %}
+
+{% block page_header %}
+Marketing
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .btn-whatsapp {
+        background-color: #25D366;
+        color: white;
+        border: none;
+    }
+    .btn-whatsapp:hover {
+        background-color: #128C7E;
+        color: white;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- CABEÇALHO DA PÁGINA -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-1">Campanhas e Datas Comemorativas</h4>
+        <p class="text-muted mb-0">Envie mensagens em massa para seus clientes sem ser bloqueado.</p>
+    </div>
+    
+    <!-- BOTÃO DE INSTRUÇÕES -->
+    <button class="btn btn-outline-info shadow-sm" data-bs-toggle="modal" data-bs-target="#modalInstrucoes">
+        ❓ Como usar
+    </button>
+</div>
+
+<!-- MODAL DE INSTRUÇÕES -->
+<div class="modal fade" id="modalInstrucoes" tabindex="-1" aria-labelledby="modalInstrucoesLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-info bg-opacity-10">
+                <h5 class="modal-title text-info fw-bold" id="modalInstrucoesLabel">
+                    💡 Guia Rápido: Como fazer um Disparo Seguro
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body">
+                <p>Para proteger o número da sua loja de bloqueios do WhatsApp, o sistema usa a técnica de <strong>Disparo Manual Assistido</strong>. Siga os passos abaixo:</p>
+                
+                <ol class="list-group list-group-numbered mb-4">
+                    <li class="list-group-item d-flex justify-content-between align-items-start border-0">
+                        <div class="ms-2 me-auto">
+                            <div class="fw-bold">Escolha a Mensagem</div>
+                            Clique em um dos botões de datas comemorativas (ex: Dia dos Namorados) ou digite sua própria mensagem.
+                        </div>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-start border-0">
+                        <div class="ms-2 me-auto">
+                            <div class="fw-bold">Use o [NOME]</div>
+                            Sempre que quiser chamar o cliente pelo nome, digite <code class="bg-light px-1 rounded">[NOME]</code>. O sistema vai trocar automaticamente para o primeiro nome de cada pessoa ao gerar a lista.
+                        </div>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-start border-0">
+                        <div class="ms-2 me-auto">
+                            <div class="fw-bold">Gere a Lista</div>
+                            Clique em <strong>"Gerar Lista de Envio"</strong> e o sistema criará um link do WhatsApp personalizado para cada contato da sua base.
+                        </div>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-start border-0">
+                        <div class="ms-2 me-auto">
+                            <div class="fw-bold">Dispare (com cuidado)</div>
+                            Clique no botão verde <strong>💬 Enviar</strong>. A conversa abrirá no WhatsApp Web (ou app). Aperte "Enviar" na conversa e feche a aba. Repita para os outros clientes. <br>
+                            <span class="text-danger small fw-bold mt-1 d-block">⚠️ Dica de Ouro: Envie no máximo 20 a 30 mensagens por hora para não ser bloqueado.</span>
+                        </div>
+                    </li>
+                </ol>
+
+                <div class="alert alert-warning mb-0">
+                    <strong>Atenção:</strong> Não utilize ferramentas de "envio automático em massa" compradas na internet. O WhatsApp detecta e bane o número da loja. O nosso sistema foi feito para ser seguro e não correr esse risco!
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Entendi, vamos vender!</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ÁREA DE CAMPANHA (O conteúdo que já fizemos) -->
+<div class="row g-4">
+
+    <!-- FORMULÁRIO DE CAMPANHA -->
+    <div class="col-lg-5">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0">Criar Mensagem</h5>
+            </div>
+            <div class="card-body">
+                <form method="GET">
+                    
+                    <!-- SUGESTÕES DE DATAS -->
+                    <div class="mb-3">
+                        <label class="form-label text-muted small">Sugestões de Datas</label>
+                        <div class="d-flex flex-wrap gap-2 mb-2">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="preencherMensagem('Dia dos Namorados')">Dia dos Namorados</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="preencherMensagem('Dia das Mães')">Dia das Mães</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="preencherMensagem('Dia dos Pais')">Dia dos Pais</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="preencherMensagem('Natal')">Natal</button>
+                        </div>
+                    </div>
+
+                    <!-- PÚBLICO ALVO -->
+                    <div class="mb-3">
+                        <label class="form-label">Público-Alvo</label>
+                        <select name="publico" class="form-select">
+                            <option value="todos" {% if publico_atual == 'todos' %}selected{% endif %}>Todos os Clientes Ativos</option>
+                        </select>
+                    </div>
+
+                    <!-- MENSAGEM -->
+                    <div class="mb-3">
+                        <label class="form-label">Mensagem <span class="text-muted">(Use [NOME] para personalizar)</span></label>
+                        <textarea name="mensagem" id="campo_mensagem" class="form-control" rows="5" placeholder="Olá [NOME], temos uma novidade especial para você...">{{ mensagem_atual }}</textarea>
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary">Gerar Lista de Envio</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- LISTA DE DISPARO -->
+    <div class="col-lg-7">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Lista de Contatos</h5>
+                {% if total_contatos > 0 %}
+                    <span class="badge bg-primary fs-6">{{ total_contatos }} contatos prontos</span>
+                {% endif %}
+            </div>
+            <div class="card-body p-0" style="max-height: 600px; overflow-y: auto;">
+                
+                {% if lista_disparo %}
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light" style="position: sticky; top: 0; z-index: 1;">
+                                <tr>
+                                    <th class="ps-3">Cliente</th>
+                                    <th class="text-end pe-3">Ação</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in lista_disparo %}
+                                <tr>
+                                    <td class="ps-3">
+                                        <strong>{{ item.cliente.nome }}</strong><br>
+                                        <small class="text-muted">{{ item.cliente.celular }}</small>
+                                    </td>
+                                    <td class="text-end pe-3">
+                                        <a href="{{ item.link }}" target="_blank" class="btn btn-sm btn-whatsapp rounded-pill fw-bold">
+                                            💬 Enviar
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center text-muted py-5 h-100 d-flex flex-column justify-content-center">
+                        <span class="fs-1 mb-3">📱</span>
+                        <p class="mb-0">Preencha a mensagem ao lado e clique em "Gerar Lista".</p>
+                        <small>O sistema preparará os links do WhatsApp para você.</small>
+                    </div>
+                {% endif %}
+
+            </div>
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Função para preencher o textarea com textos prontos
+    function preencherMensagem(data) {
+        const campo = document.getElementById('campo_mensagem');
+        
+        let texto = "";
+        
+        if (data === 'Dia dos Namorados') {
+            texto = "Olá [NOME]! ❤️ O Dia dos Namorados está chegando e a Gederlu Joias preparou peças lindas para presentear. Venha conferir nossa coleção especial!";
+        } else if (data === 'Dia das Mães') {
+            texto = "Olá [NOME]! 🌸 O Dia das Mães está chegando. Que tal presentear aquela pessoa especial com uma joia exclusiva? Temos novidades incríveis na Gederlu Joias!";
+        } else if (data === 'Dia dos Pais') {
+            texto = "Olá [NOME]! 👔 O Dia dos Pais está chegando. Temos opções incríveis para presentear com elegância. Venha conferir!";
+        } else if (data === 'Natal') {
+            texto = "Olá [NOME]! 🎄 O Natal está chegando e a magia da Gederlu Joias está no ar. Garanta o presente perfeito com nossas condições especiais!";
+        }
+        
+        campo.value = texto;
+    }
+</script>
+{% endblock %}

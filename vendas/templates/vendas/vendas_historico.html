@@ -1,0 +1,266 @@
+{% extends 'base.html' %}
+
+{% block title %}
+Relatórios e B.I.
+{% endblock %}
+
+{% block page_header %}
+Relatórios e Inteligência
+{% endblock %}
+
+{% block content %}
+
+<!-- CABEÇALHO E FILTRO DE ANO -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-1">Painel Estratégico</h4>
+        <p class="text-muted mb-0">Visão geral do desempenho, clientes e produtos.</p>
+    </div>
+    
+    <form method="GET" class="d-flex align-items-center gap-2">
+        <label class="fw-bold text-muted mb-0">Ano Base:</label>
+        <select name="ano" class="form-select" onchange="this.form.submit()">
+            {% for ano in anos_disponiveis %}
+                <option value="{{ ano }}" {% if ano == ano_selecionado %}selected{% endif %}>
+                    {{ ano }}
+                </option>
+            {% endfor %}
+        </select>
+    </form>
+</div>
+
+<!-- GRÁFICO DE EVOLUÇÃO -->
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">Evolução do Faturamento</h5>
+        <span class="badge bg-success bg-opacity-10 text-success border border-success">Vendas Concluídas</span>
+    </div>
+    <div class="card-body">
+        <canvas id="graficoFaturamento" style="max-height: 350px;"></canvas>
+    </div>
+</div>
+
+<div class="row g-4">
+    
+    <!-- TOP PRODUTOS -->
+    <div class="col-lg-6">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">🏆 Top 5 Produtos</h5>
+                <small class="text-muted">Mais vendidos</small>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-3">Produto</th>
+                                <th class="text-center">Qtd</th>
+                                <th class="text-end pe-3">Faturamento</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for p in top_produtos %}
+                            <tr>
+                                <td class="ps-3">
+                                    <strong>{{ p.produto__nome }}</strong><br>
+                                    <small class="text-muted">{{ p.produto__codigo_peca }}</small>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-primary fs-6">{{ p.qtd_vendida }}</span>
+                                </td>
+                                <td class="text-end pe-3 fw-bold text-success">
+                                    R$ {{ p.total_vendido|default:"0"|floatformat:2 }}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="3" class="text-center text-muted py-4">Nenhum produto vendido.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOP CLIENTES -->
+    <div class="col-lg-6">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">👑 Top 5 Clientes</h5>
+                <small class="text-muted">Que mais compram</small>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-3">Cliente</th>
+                                <th class="text-center">Compras</th>
+                                <th class="text-end pe-3">Total Gasto</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for c in top_clientes %}
+                            <tr>
+                                <td class="ps-3">
+                                    <strong>{{ c.cliente__nome }}</strong><br>
+                                    <small class="text-muted">{{ c.cliente__celular }}</small>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-secondary fs-6">{{ c.qtd_compras }}</span>
+                                </td>
+                                <td class="text-end pe-3 fw-bold text-success">
+                                    R$ {{ c.total_gasto|floatformat:2 }}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="3" class="text-center text-muted py-4">Nenhum cliente no período.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CLIENTES COM CANCELAMENTOS -->
+    <div class="col-lg-6">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">⚠️ Clientes com Cancelamentos</h5>
+                <small class="text-muted">Vendas estornadas</small>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-3">Cliente</th>
+                                <th class="text-end pe-3">Qtd Cancelamentos</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for c in cancelamentos %}
+                            <tr>
+                                <td class="ps-3">
+                                    <strong>{{ c.cliente__nome }}</strong><br>
+                                    <small class="text-muted">{{ c.cliente__celular }}</small>
+                                </td>
+                                <td class="text-end pe-3">
+                                    <span class="badge bg-danger fs-6">{{ c.qtd_cancelamentos }}</span>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="2" class="text-center text-muted py-4">Nenhum cancelamento registrado. 🎉</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CLIENTES INATIVOS (3 MESES) -->
+    <div class="col-lg-6">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">💤 Clientes Inativos</h5>
+                <small class="text-muted">Sem comprar há mais de 90 dias</small>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-3">Cliente</th>
+                                <th class="text-end pe-3">Contato</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for c in clientes_inativos %}
+                            <tr>
+                                <td class="ps-3">
+                                    <strong>{{ c.nome }}</strong>
+                                </td>
+                                <td class="text-end pe-3">
+                                    <small class="text-muted">{{ c.celular }}</small>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="2" class="text-center text-muted py-4">Todos os clientes estão ativos!</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const labels = {{ chart_labels|safe }};
+    const data = {{ chart_data|safe }};
+
+    const ctx = document.getElementById('graficoFaturamento').getContext('2d');
+    
+    new Chart(ctx, {
+        type: 'line', // Alterei para 'line' pois a evolução fica mais elegante
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Faturamento (R$)',
+                data: data,
+                backgroundColor: 'rgba(25, 135, 84, 0.1)',
+                borderColor: 'rgba(25, 135, 84, 1)',
+                borderWidth: 3,
+                pointBackgroundColor: '#198754',
+                pointRadius: 4,
+                fill: true, // Preenche a área abaixo da linha
+                tension: 0.3 // Deixa a curva suave
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return 'R$ ' + value.toLocaleString('pt-BR');
+                        }
+                    }
+                }
+            },
+            plugins: {
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            let value = context.raw;
+                            return 'Faturamento: R$ ' + value.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+                        }
+                    }
+                }
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

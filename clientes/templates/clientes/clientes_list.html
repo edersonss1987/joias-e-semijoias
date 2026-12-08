@@ -1,0 +1,206 @@
+
+{% extends 'base.html' %}
+
+{% block title %}
+Cadastro de Clientes
+{% endblock %}
+
+{% block page_header %}
+Cadastro de Clientes
+{% endblock %}
+
+{% block content %}
+
+<div class="card shadow-sm">
+
+    <!-- CABEÇALHO -->
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+
+        <div>
+            <h5 class="mb-0">Clientes</h5>
+            <small class="text-muted">
+                Gerenciamento de clientes
+            </small>
+        </div>
+
+        <a href="{% url 'clientes_cadastro' %}" class="btn btn-primary">
+            + Novo Cliente
+        </a>
+
+    </div>
+
+    
+    <!-- FILTRO DE STATUS -->
+    <div class="card-body border-bottom">
+
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+
+            <span class="fw-semibold me-2">Status:</span>
+
+            <a href="?status=todos&busca={{ busca|urlencode }}"
+            class="btn btn-sm {% if status_filtro == 'todos' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+                Ambos
+            </a>
+
+            <a href="?status=ativos&busca={{ busca|urlencode }}"
+            class="btn btn-sm {% if status_filtro == 'ativos' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+                Ativos
+            </a>
+
+            <a href="?status=inativos&busca={{ busca|urlencode }}"
+            class="btn btn-sm {% if status_filtro == 'inativos' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+                Inativos
+            </a>
+
+        </div>
+
+    </div>
+
+
+    <!-- PESQUISA -->
+    <div class="card-body">
+
+        <form method="GET" class="row g-2 mb-4">
+
+            <div class="col-md-6">
+
+                <input
+                    type="text"
+                    name="busca"
+                    class="form-control"
+                    placeholder="Pesquisar produto..."
+                    value="{{ request.GET.busca }}"
+                >
+
+            </div>
+
+            <div class="col-md-2">
+
+                <button type="submit" class="btn btn-outline-primary w-100">
+                    Pesquisar
+                </button>
+
+            </div>
+
+            <div class="col-md-2">
+
+                <a href="{% url 'produtos_list' %}"
+                   class="btn btn-outline-secondary w-100">
+                    Limpar
+                </a>
+
+            </div>
+
+        </form>
+
+
+        <!-- TABELA DE PRODUTOS -->
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle">
+
+                <thead class="table-light">
+
+                    <tr>
+                        <th>ID</th>
+                        <th>nome</th>
+                        <th>Data de Nascimento</th>
+                        <th>email</th>
+                        <th>celular</th>
+                        <th>endereço</th>
+                        <th>Status</th>
+                        <th class="text-center">Ações</th>         
+
+                </thead>
+
+
+                <tbody>
+                    {% for cliente in clientes %}
+
+                    <tr>
+
+                        <td>{{ cliente.id }}</td>
+                        <td>{{ cliente.nome }}</td>
+                        <td>
+                            {{ cliente.data_nascimento }}
+                        </td>
+                        <td>
+                            {{ cliente.email }}
+                        </td>
+                        <td>
+                            {{ cliente.celular }}
+                        </td>
+
+                        <td>
+                            {{ cliente.endereco }}
+                        </td>
+
+                        <td>
+
+                            {% if cliente.ativo %}
+
+                                <span class="badge bg-success">
+                                    Ativo
+                                </span>
+
+                            {% else %}
+
+                                <span class="badge bg-danger">
+                                    Inativo
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+                        <td class="text-center">
+
+                            <a href="{% url 'clientes_editar' cliente.id %}"
+                               class="btn btn-sm btn-outline-primary">
+                                Editar
+                            </a>
+
+                            <form method="POST"
+                                action="{% url 'clientes_excluir' cliente.id %}"
+                                style="display: inline;">
+
+                                {% csrf_token %}
+
+                                <button type="submit"
+                                        class="btn btn-sm btn-outline-danger"
+                                        onclick="return confirm('Deseja realmente excluir este cliente? Ele não aparecerá mais nas listagens.')">
+
+                                    Excluir
+
+                                </button>
+
+                            </form>
+
+                        </td>
+
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+
+                        <td colspan="7" class="text-center text-muted py-4">
+
+                            Nenhum cliente cadastrado.
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}

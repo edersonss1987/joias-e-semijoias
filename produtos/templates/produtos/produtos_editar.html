@@ -1,0 +1,320 @@
+{% extends 'base.html' %}
+
+{% block title %}
+Editar Produto
+{% endblock %}
+
+{% block page_header %}
+Editar Produto
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .foto-container { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 15px; }
+    .foto-preview { width: 150px; height: 150px; border-radius: 50%; background-color: #e9ecef; object-fit: cover; display: flex; align-items: center; justify-content: center; overflow: hidden; border: 3px solid #dee2e6; }
+    .foto-preview img { width: 100%; height: 100%; object-fit: cover; }
+    .foto-preview svg { width: 80px; height: 80px; fill: #adb5bd; }
+    .botoes-foto { display: flex; gap: 10px; margin-top: 15px; }
+    .btn-foto { width: 45px; height: 45px; border-radius: 10px; display: flex; align-items: center; justify-content: center; border: 1px solid #dee2e6; background-color: #fff; cursor: pointer; transition: all 0.2s; font-size: 20px; }
+    .btn-foto:hover { background-color: #f8f9fa; }
+    .btn-foto.upload { color: #0d6efd; border-color: #0d6efd; }
+    .btn-foto.camera { color: #198754; border-color: #198754; }
+    .btn-foto.confirmar { color: #0d6efd; border-color: #0d6efd; display: none; }
+    .btn-foto.lixeira { color: #dc3545; border-color: #dc3545; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-white p-3">
+        <h5 class="mb-1">Editar Produto</h5>
+        <small class="text-muted">Atualize as informações do produto {{ produto.nome }}.</small>
+    </div>
+
+    <div class="card-body p-4">
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <!-- FORMULÁRIO PRINCIPAL -->
+        <form method="POST" enctype="multipart/form-data">
+            {% csrf_token %}
+
+            {% if form.errors %}
+                <div class="alert alert-danger">
+                    Verifique os campos destacados e tente novamente.
+                </div>
+            {% endif %}
+
+            <!-- IDENTIFICAÇÃO -->
+            <h6 class="text-primary mb-3">Identificação do Produto</h6>
+
+            <div class="row g-3 align-items-center">
+                
+                <!-- BLOCO DA FOTO DO PRODUTO -->
+                <div class="col-md-3">
+                    <div class="foto-container">
+                        <div class="foto-preview" id="foto-preview">
+                            {% if produto.foto %}
+                                <img src="{{ produto.foto.url }}?v={{ produto.id }}" alt="{{ produto.nome }}">
+                            {% else %}
+                                <svg viewBox="0 0 24 24">
+                                    <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                                </svg>
+                            {% endif %}
+                        </div>
+
+                        <div class="d-none">
+                            {{ form.foto }}
+                            {{ form.foto_clear }}
+                        </div>
+
+                        <div class="botoes-foto">
+                            <button type="button" class="btn-foto upload" onclick="document.getElementById('id_foto').click()" title="Importar Imagem">
+                                📤
+                            </button>
+                            
+                            <button type="button" class="btn-foto camera" id="btn-ligar-camera" title="Abrir Câmera">
+                                📷
+                            </button>
+
+                            <button type="button" class="btn-foto confirmar" id="btn-tirar-foto" title="Confirmar Foto">
+                                ✓
+                            </button>
+
+                            <!-- BOTÃO LIXEIRA (Aponta para o form externo) -->
+                            {% if produto.foto %}
+                                <button type="submit" form="form-excluir-foto" class="btn-foto lixeira" title="Excluir Foto" onclick="return confirm('Tem certeza que deseja remover a foto?')">
+                                    🗑️
+                                </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CAMPOS DE TEXTO -->
+                <div class="col-md-9">
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label class="form-label">Nome do Produto *</label>
+                            {{ form.nome }}
+                            {{ form.nome.errors }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Tipo de Produto *</label>
+                            {{ form.tipo_peca }}
+                            {{ form.tipo_peca.errors }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Código da Peça *</label>
+                            {{ form.codigo_peca }}
+                            {{ form.codigo_peca.errors }}
+                        </div>
+                        <div class="col-md-12">
+                            <label class="form-label">Descrição</label>
+                            {{ form.descricao }}
+                            {{ form.descricao.errors }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ÁREA DA CÂMERA -->
+            <div class="row mt-3" id="camera-container" style="display: none;">
+                <div class="col-md-12 text-center">
+                    <video id="video" width="100%" max-width="400" autoplay class="rounded shadow-sm border"></video>
+                    <canvas id="canvas" style="display: none;"></canvas>
+                </div>
+            </div>
+
+            <hr class="my-4">
+
+            <!-- INFORMAÇÕES COMERCIAIS -->
+            <h6 class="text-primary mb-3">Informações Comerciais</h6>
+
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Preço de Compra *</label>
+                    {{ form.preco_compra }}
+                    {{ form.preco_compra.errors }}
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label">Percentual de Acréscimo (%) *</label>
+                    {{ form.percentual_de_acrescimo }}
+                    {{ form.percentual_de_acrescimo.errors }}
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label">Taxa da Máquina (%)</label>
+                    {{ form.taxa_maquininha }}
+                    {{ form.taxa_maquininha.errors }}
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label">Preço de Venda Calculado</label>
+                    <input type="text" id="preco_venda" class="form-control bg-light fw-bold" value="R$ 0,00" readonly>
+                </div>
+            </div>
+
+            <hr class="my-4">
+
+            <!-- ESTOQUE E FORNECEDOR -->
+            <h6 class="text-primary mb-3">Estoque e Fornecedor</h6>
+
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Estoque *</label>
+                    {{ form.estoque }}
+                    {{ form.estoque.errors }}
+                </div>
+
+                <div class="col-md-8">
+                    <label class="form-label">Fornecedor *</label>
+                    {{ form.fornecedor }}
+                    {{ form.fornecedor.errors }}
+                </div>
+
+                <div class="col-md-12 mt-3">
+                    <div class="form-check form-switch">
+                        {{ form.ativo }}
+                        <label class="form-check-label" for="{{ form.ativo.id_for_label }}">
+                            Produto ativo
+                        </label>
+                    </div>
+                    {{ form.ativo.errors }}
+                </div>
+            </div>
+
+            <!-- BOTÕES -->
+            <div class="d-flex justify-content-between mt-4">
+                <a href="{% url 'produtos_list' %}" class="btn btn-outline-secondary">Voltar</a>
+                <button type="submit" class="btn btn-primary">Salvar Alterações</button>
+            </div>
+
+        </form>
+
+    </div>
+</div>
+
+<!-- FORMULÁRIO INVISÍVEL PARA EXCLUIR A FOTO -->
+{% if produto.foto %}
+<form id="form-excluir-foto" method="POST" action="{% url 'produtos_excluir_foto' produto.id %}" class="d-none">
+    {% csrf_token %}
+</form>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // ==========================================
+    // 1. CÁLCULO DO PREÇO DE VENDA
+    // ==========================================
+    const precoCompra = document.getElementById('id_preco_compra');
+    const percentual = document.getElementById('id_percentual_de_acrescimo');
+    const taxaMaquininha = document.getElementById('id_taxa_maquininha');
+    const precoVenda = document.getElementById('preco_venda');
+
+    function calcularPrecoVenda() {
+        let compra = parseFloat(precoCompra.value) || 0;
+        let acrescimo = parseFloat(percentual.value) || 0;
+        let taxa = parseFloat(taxaMaquininha.value) || 0;
+
+        let percentualTotal = acrescimo + taxa;
+        let venda = compra * (1 + percentualTotal / 100);
+
+        precoVenda.value = venda.toLocaleString('pt-BR', {
+            style: 'currency',
+            currency: 'BRL'
+        });
+    }
+
+    if (precoCompra && percentual && taxaMaquininha) {
+        precoCompra.addEventListener('input', calcularPrecoVenda);
+        percentual.addEventListener('input', calcularPrecoVenda);
+        taxaMaquininha.addEventListener('input', calcularPrecoVenda);
+        calcularPrecoVenda();
+    }
+
+    // ==========================================
+    // 2. LÓGICA DA FOTO (UPLOAD E CÂMERA)
+    // ==========================================
+    const inputFoto = document.getElementById('id_foto');
+    const fotoPreview = document.getElementById('foto-preview');
+    const btnLigarCamera = document.getElementById('btn-ligar-camera');
+    const btnTirarFoto = document.getElementById('btn-tirar-foto');
+    const cameraContainer = document.getElementById('camera-container');
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    let stream = null;
+
+    function atualizarPreview(file) {
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                fotoPreview.innerHTML = `<img src="${e.target.result}" alt="Preview">`;
+            }
+            reader.readAsDataURL(file);
+        }
+    }
+
+    if (inputFoto) {
+        inputFoto.addEventListener('change', function() {
+            if (this.files && this.files[0]) {
+                atualizarPreview(this.files[0]);
+            }
+        });
+    }
+
+    if (btnLigarCamera) {
+        btnLigarCamera.addEventListener('click', async () => {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                video.srcObject = stream;
+                cameraContainer.style.display = 'block';
+                btnLigarCamera.style.display = 'none';
+                btnTirarFoto.style.display = 'flex';
+            } catch (err) {
+                alert('Erro ao acessar a câmera: ' + err.message);
+            }
+        });
+    }
+
+    if (btnTirarFoto) {
+        btnTirarFoto.addEventListener('click', () => {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+            const imageDataUrl = canvas.toDataURL('image/jpeg');
+
+            fetch(imageDataUrl)
+                .then(res => res.blob())
+                .then(blob => {
+                    const file = new File([blob], "foto_camera.jpg", { type: "image/jpeg" });
+                    const dataTransfer = new DataTransfer();
+                    dataTransfer.items.add(file);
+                    inputFoto.files = dataTransfer.files;
+                    
+                    atualizarPreview(file);
+
+                    btnTirarFoto.style.display = 'none';
+                    btnLigarCamera.style.display = 'flex';
+                    if (stream) {
+                        stream.getTracks().forEach(track => track.stop());
+                        cameraContainer.style.display = 'none';
+                    }
+                });
+        });
+    }
+});
+</script>
+{% endblock %}

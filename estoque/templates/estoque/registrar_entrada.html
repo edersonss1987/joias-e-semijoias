@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+
+{% block title %}
+Entrada de Estoque
+{% endblock %}
+
+{% block page_header %}
+Entrada de Estoque
+{% endblock %}
+
+{% block content %}
+
+<div class="row g-4">
+    
+    <!-- FORMULÁRIO -->
+    <div class="col-lg-5">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0">📥 Registrar Compra de Peças</h5>
+            </div>
+            <div class="card-body">
+                
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+
+                <form method="POST">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Produto *</label>
+                        {{ form.produto }}
+                        {{ form.produto.errors }}
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Quantidade *</label>
+                            {{ form.quantidade }}
+                            {{ form.quantidade.errors }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Custo Unitário *</label>
+                            {{ form.custo_unitario }}
+                            {{ form.custo_unitario.errors }}
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label">Observação</label>
+                        {{ form.observacao }}
+                        {{ form.observacao.errors }}
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-success">Salvar Entrada</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- HISTÓRICO DE ENTRADAS -->
+    <div class="col-lg-7">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0">Histórico de Entradas</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-3">Data</th>
+                                <th>Produto</th>
+                                <th class="text-center">Qtd</th>
+                                <th class="text-end">Custo Total</th>
+                                <th class="text-center pe-3">Ação</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for entrada in ultimas_entradas %}
+                            <tr>
+                                <td class="ps-3">{{ entrada.data_entrada|date:"d/m/Y H:i" }}</td>
+                                <td>
+                                    <strong>{{ entrada.produto.nome }}</strong><br>
+                                    <small class="text-muted">{{ entrada.observacao|default:"Sem observação" }}</small>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-primary">+{{ entrada.quantidade }}</span>
+                                </td>
+                                <td class="text-end fw-bold text-success">
+                                    R$ {{ entrada.custo_total|floatformat:2 }}
+                                </td>
+                                <td class="text-center pe-3">
+                                    <form method="POST" action="{% url 'excluir_entrada' entrada.id %}" style="display: inline;">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" 
+                                                title="Excluir e corrigir estoque"
+                                                onclick="return confirm('Deseja realmente excluir esta entrada? O estoque e o custo do produto serão corrigidos automaticamente.')">
+                                            🗑️
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-5">
+                                    Nenhuma entrada registrada ainda.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

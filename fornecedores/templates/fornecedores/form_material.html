@@ -1,0 +1,206 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ titulo }}{% endblock %}
+{% block page_header %}{{ titulo }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .foto-container { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 15px; }
+    .foto-preview { width: 150px; height: 150px; border-radius: 50%; background-color: #e9ecef; object-fit: cover; display: flex; align-items: center; justify-content: center; overflow: hidden; border: 3px solid #dee2e6; }
+    .foto-preview img { width: 100%; height: 100%; object-fit: cover; }
+    .foto-preview svg { width: 80px; height: 80px; fill: #adb5bd; }
+    .botoes-foto { display: flex; gap: 10px; margin-top: 15px; }
+    .btn-foto { width: 45px; height: 45px; border-radius: 10px; display: flex; align-items: center; justify-content: center; border: 1px solid #dee2e6; background-color: #fff; cursor: pointer; transition: all 0.2s; font-size: 20px; }
+    .btn-foto:hover { background-color: #f8f9fa; }
+    .btn-foto.upload { color: #0d6efd; border-color: #0d6efd; }
+    .btn-foto.camera { color: #198754; border-color: #198754; }
+    .btn-foto.confirmar { color: #0d6efd; border-color: #0d6efd; display: none; }
+    .btn-foto.lixeira { color: #dc3545; border-color: #dc3545; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                
+                <form method="POST" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    
+                    <div class="row g-3 align-items-center">
+                        
+                        <!-- FOTO -->
+                        <div class="col-md-4">
+                            <div class="foto-container">
+                                <div class="foto-preview" id="foto-preview">
+                                    {% if material.foto %}
+                                        <img src="{{ material.foto.url }}?v={{ material.id }}" alt="{{ material.nome }}">
+                                    {% elif form.instance.foto %}
+                                        <img src="{{ form.instance.foto.url }}" alt="Material">
+                                    {% else %}
+                                        <svg viewBox="0 0 24 24">
+                                            <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                                        </svg>
+                                    {% endif %}
+                                </div>
+
+                                <div class="d-none">
+                                    {{ form.foto }}
+                                    {{ form.foto_clear }}
+                                </div>
+
+                                <div class="botoes-foto">
+                                    <button type="button" class="btn-foto upload" onclick="document.getElementById('id_foto').click()" title="Importar Imagem">
+                                        📤
+                                    </button>
+                                    <button type="button" class="btn-foto camera" id="btn-ligar-camera" title="Abrir Câmera">
+                                        📷
+                                    </button>
+                                    <button type="button" class="btn-foto confirmar" id="btn-tirar-foto" title="Confirmar Foto">
+                                        ✓
+                                    </button>
+                                    {% if material.foto %}
+                                        <button type="submit" form="form-excluir-foto" class="btn-foto lixeira" title="Excluir Foto" onclick="return confirm('Tem certeza que deseja remover a foto?')">
+                                            🗑️
+                                        </button>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- CAMPOS DE TEXTO -->
+                        <div class="col-md-8">
+                            <div class="row g-3">
+                                <div class="col-md-12">
+                                    <label class="form-label">Nome do Material *</label>
+                                    {{ form.nome }}
+                                    {{ form.nome.errors }}
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Categoria *</label>
+                                    {{ form.tipo }}
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Unidade de Medida *</label>
+                                    {{ form.unidade_medida }}
+                                    <div class="form-text small">Ex: un, rolo, cx</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Estoque Mínimo (Alerta) *</label>
+                                    {{ form.estoque_minimo }}
+                                </div>
+                                
+                                <!-- SWITCH ATIVO (Só aparece na edição) -->
+                                {% if material %}
+                                <div class="col-md-6 mt-4">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" name="ativo" id="id_ativo" {% if material.ativo %}checked{% endif %}>
+                                        <label class="form-check-label fw-bold" for="id_ativo">Material Ativo</label>
+                                    </div>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CÂMERA -->
+                    <div class="row mt-3" id="camera-container" style="display: none;">
+                        <div class="col-md-12 text-center">
+                            <video id="video" width="100%" max-width="400" autoplay class="rounded shadow-sm border"></video>
+                            <canvas id="canvas" style="display: none;"></canvas>
+                        </div>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'lista_materiais' %}" class="btn btn-outline-secondary">Cancelar</a>
+                        <button type="submit" class="btn btn-primary">Salvar Material</button>
+                    </div>
+                </form>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- FORM EXTERNO PARA EXCLUIR FOTO -->
+{% if material.foto %}
+<form id="form-excluir-foto" method="POST" action="{% url 'excluir_foto_material' material.id %}" class="d-none">
+    {% csrf_token %}
+</form>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const inputFoto = document.getElementById('id_foto');
+    const fotoPreview = document.getElementById('foto-preview');
+    const btnLigarCamera = document.getElementById('btn-ligar-camera');
+    const btnTirarFoto = document.getElementById('btn-tirar-foto');
+    const cameraContainer = document.getElementById('camera-container');
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    let stream = null;
+
+    function atualizarPreview(file) {
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                fotoPreview.innerHTML = `<img src="${e.target.result}" alt="Preview">`;
+            }
+            reader.readAsDataURL(file);
+        }
+    }
+
+    if (inputFoto) {
+        inputFoto.addEventListener('change', function() {
+            if (this.files && this.files[0]) atualizarPreview(this.files[0]);
+        });
+    }
+
+    if (btnLigarCamera) {
+        btnLigarCamera.addEventListener('click', async () => {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                video.srcObject = stream;
+                cameraContainer.style.display = 'block';
+                btnLigarCamera.style.display = 'none';
+                btnTirarFoto.style.display = 'flex';
+            } catch (err) {
+                alert('Erro ao acessar a câmera: ' + err.message);
+            }
+        });
+    }
+
+    if (btnTirarFoto) {
+        btnTirarFoto.addEventListener('click', () => {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+            const imageDataUrl = canvas.toDataURL('image/jpeg');
+
+            fetch(imageDataUrl)
+                .then(res => res.blob())
+                .then(blob => {
+                    const file = new File([blob], "foto_material.jpg", { type: "image/jpeg" });
+                    const dataTransfer = new DataTransfer();
+                    dataTransfer.items.add(file);
+                    inputFoto.files = dataTransfer.files;
+                    
+                    atualizarPreview(file);
+                    btnTirarFoto.style.display = 'none';
+                    btnLigarCamera.style.display = 'flex';
+                    if (stream) {
+                        stream.getTracks().forEach(track => track.stop());
+                        cameraContainer.style.display = 'none';
+                    }
+                });
+        });
+    }
+});
+</script>
+{% endblock %}

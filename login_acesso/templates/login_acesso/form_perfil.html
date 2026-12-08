@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if perfil %}Editar Perfil{% else %}Novo Perfil{% endif %}{% endblock %}
+{% block page_header %}{% if perfil %}Editar Perfil{% else %}Novo Perfil{% endif %}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <form method="POST">
+                    {% csrf_token %}
+                    
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">Nome do Perfil *</label>
+                        <input type="text" name="nome_perfil" class="form-control" 
+                               value="{{ perfil.nome_perfil|default:'' }}" 
+                               required placeholder="Ex: Vendedor, Gerente, Administrador">
+                    </div>
+
+                    <h5 class="border-bottom pb-2 mb-3">Permissões de Módulos</h5>
+                    
+                    <div class="table-responsive">
+                        <table class="table table-bordered align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Módulo</th>
+                                    <th class="text-center" width="120">Total</th>
+                                    <th class="text-center" width="120">Apenas Ver</th>
+                                    <th class="text-center" width="120">Sem Acesso</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in modulos_com_permissoes %}
+                                <tr>
+                                    <td><strong>{{ item.modulo.nome }}</strong></td>
+                                    
+                                    <!-- TOTAL -->
+                                    <td class="text-center">
+                                        <input type="radio" name="nivel_{{ item.modulo.id }}" value="T" 
+                                            {% if item.nivel == 'T' %}checked{% endif %}>
+                                    </td>
+                                    
+                                    <!-- VISUALIZAR -->
+                                    <td class="text-center">
+                                        <input type="radio" name="nivel_{{ item.modulo.id }}" value="V" 
+                                            {% if item.nivel == 'V' %}checked{% endif %}>
+                                    </td>
+                                    
+                                    <!-- SEM ACESSO -->
+                                    <td class="text-center">
+                                        <input type="radio" name="nivel_{{ item.modulo.id }}" value="N" 
+                                            {% if item.nivel == 'N' or not item.nivel %}checked{% endif %}>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="d-flex justify-content-between mt-4">
+                        <a href="{% url 'listar_perfis' %}" class="btn btn-outline-secondary">Cancelar</a>
+                        <button type="submit" class="btn btn-primary">Salvar Perfil</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

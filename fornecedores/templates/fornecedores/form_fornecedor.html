@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ titulo|default:"Novo Fornecedor" }}{% endblock %}
+{% block page_header %}{{ titulo|default:"Novo Fornecedor" }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <form method="POST">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">Nome / Razão Social *</label>
+                        {{ form.nome }}
+                        {{ form.nome.errors }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">CNPJ</label>
+                        {{ form.cnpj }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Telefone</label>
+                        {{ form.telefone }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">E-mail</label>
+                        {{ form.email }}
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label">Observações</label>
+                        {{ form.observacao }}
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'lista_fornecedores' %}" class="btn btn-outline-secondary">Cancelar</a>
+                        <button type="submit" class="btn btn-primary">Salvar Fornecedor</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

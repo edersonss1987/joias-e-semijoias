@@ -1,0 +1,195 @@
+{% extends 'base.html' %}
+
+{% block title %}
+Relatório de Lucro
+{% endblock %}
+
+{% block page_header %}
+Relatórios
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Estilos para quando o usuário mandar imprimir ou salvar em PDF */
+    @media print {
+        .sidebar, .header, .footer, .dropdown, form, .btn { 
+            display: none !important; 
+        }
+        .main-content { 
+            margin: 0 !important; 
+            padding: 0 !important; 
+            width: 100% !important;
+        }
+        .content { 
+            padding: 0 !important; 
+        }
+        body { 
+            background-color: white !important; 
+        }
+        .card { 
+            box-shadow: none !important; 
+            border: 1px solid #dee2e6 !important; 
+            break-inside: avoid;
+        }
+        /* Esconde o botão de voltar/limpar no papel */
+        .no-print {
+            display: none !important;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- CABEÇALHO DA PÁGINA -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-1">DRE Simplificado</h4>
+        <p class="text-muted mb-0">Acompanhe o faturamento, custos e a margem de lucro real.</p>
+    </div>
+    
+    <!-- BOTÃO EXPORTAR (HAMBURGUER) -->
+    <div class="dropdown">
+        <button class="btn btn-outline-secondary dropdown-toggle shadow-sm" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            📥 Exportar
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end shadow">
+            <li>
+                <a class="dropdown-item" href="#" onclick="exportar('xlsx')">
+                    <span class="me-2">📊</span> Excel (.xlsx)
+                </a>
+            </li>
+            <li>
+                <a class="dropdown-item" href="#" onclick="exportar('csv')">
+                    <span class="me-2">📄</span> CSV
+                </a>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+                <a class="dropdown-item" href="#" onclick="window.print()">
+                    <span class="me-2">🖨️</span> Imprimir / Salvar PDF
+                </a>
+            </li>
+        </ul>
+    </div>
+</div>
+
+<!-- FILTROS -->
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-body bg-light">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label text-muted small mb-1">Data Inicial</label>
+                <input type="date" name="data_inicio" id="filtro_data_inicio" class="form-control" value="{{ data_inicio }}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label text-muted small mb-1">Data Final</label>
+                <input type="date" name="data_fim" id="filtro_data_fim" class="form-control" value="{{ data_fim }}">
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">Filtrar</button>
+            </div>
+            <div class="col-md-2">
+                <a href="{% url 'relatorios_lucro' %}" class="btn btn-outline-secondary w-100">Limpar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- INDICADORES FINANCEIROS -->
+<div class="row g-3 mb-4">
+    <!-- FATURAMENTO -->
+    <div class="col-md-3">
+        <div class="card shadow-sm border-0 h-100 bg-primary bg-opacity-10">
+            <div class="card-body">
+                <small class="text-muted fw-bold">Faturamento Líquido</small>
+                <h3 class="mt-2 mb-0 text-primary">R$ {{ faturamento|floatformat:2 }}</h3>
+                <small class="text-muted">{{ qtd_vendas }} vendas no período</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- CUSTO (CMV) -->
+    <div class="col-md-3">
+        <div class="card shadow-sm border-0 h-100 bg-danger bg-opacity-10">
+            <div class="card-body">
+                <small class="text-muted fw-bold">Custo das Peças (CMV)</small>
+                <h3 class="mt-2 mb-0 text-danger">R$ {{ custo_total|floatformat:2 }}</h3>
+                <small class="text-muted">Custo de aquisição</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- LUCRO BRUTO -->
+    <div class="col-md-3">
+        <div class="card shadow-sm border-0 h-100 bg-success bg-opacity-10">
+            <div class="card-body">
+                <small class="text-muted fw-bold">Lucro Bruto</small>
+                <h3 class="mt-2 mb-0 text-success">R$ {{ lucro_bruto|floatformat:2 }}</h3>
+                <small class="text-muted">Faturamento - Custo</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- MARGEM -->
+    <div class="col-md-3">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-body">
+                <small class="text-muted fw-bold">Margem de Lucro</small>
+                <h3 class="mt-2 mb-0">{{ margem|floatformat:2 }}%</h3>
+                <small class="text-muted">Rentabilidade sobre as vendas</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- DETALHAMENTO DRE -->
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-white py-3">
+        <h5 class="mb-0">Demonstrativo de Resultados (DRE)</h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-borderless table-sm w-75 mx-auto mt-3">
+                <tr>
+                    <td class="text-muted fs-6">Faturamento Bruto (Vendas + Descontos):</td>
+                    <td class="text-end fw-bold fs-6">R$ {{ faturamento|add:descontos|floatformat:2 }}</td>
+                </tr>
+                <tr>
+                    <td class="text-muted fs-6">(-) Descontos Concedidos:</td>
+                    <td class="text-end text-danger fs-6">- R$ {{ descontos|floatformat:2 }}</td>
+                </tr>
+                <tr class="border-top">
+                    <td class="text-muted fw-bold fs-6">(=) Faturamento Líquido:</td>
+                    <td class="text-end fw-bold fs-6">R$ {{ faturamento|floatformat:2 }}</td>
+                </tr>
+                <tr>
+                    <td class="text-muted fs-6">(-) Custo das Mercadorias Vendidas (CMV):</td>
+                    <td class="text-end text-danger fs-6">- R$ {{ custo_total|floatformat:2 }}</td>
+                </tr>
+                <tr class="border-top table-success bg-opacity-10">
+                    <td class="fw-bold text-success fs-5">(=) Lucro Bruto:</td>
+                    <td class="text-end fw-bold text-success fs-5">R$ {{ lucro_bruto|floatformat:2 }}</td>
+                </tr>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function exportar(formato) {
+        // Pega as datas diretamente dos inputs do filtro
+        const dataInicio = document.getElementById('filtro_data_inicio').value;
+        const dataFim = document.getElementById('filtro_data_fim').value;
+
+        // Monta a URL da view de exportação passando os parâmetros
+        const url = `{% url 'relatorios_exportar_lucro' %}?formato=${formato}&data_inicio=${dataInicio}&data_fim=${dataFim}`;
+        
+        // Abre o download em uma nova aba (o navegador baixa automaticamente e a aba fecha)
+        window.open(url, '_blank');
+    }
+</script>
+{% endblock %}

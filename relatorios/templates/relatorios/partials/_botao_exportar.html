@@ -1,0 +1,24 @@
+<!-- BOTÃO EXPORTAR (HAMBURGUER) -->
+<div class="dropdown">
+    <button class="btn btn-outline-secondary dropdown-toggle shadow-sm" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+        📥 Exportar
+    </button>
+    <ul class="dropdown-menu dropdown-menu-end shadow">
+        <li>
+            <a class="dropdown-item" href="#" onclick="exportar('xlsx')">
+                <span class="me-2">📊</span> Excel (.xlsx)
+            </a>
+        </li>
+        <li>
+            <a class="dropdown-item" href="#" onclick="exportar('csv')">
+                <span class="me-2">📄</span> CSV
+            </a>
+        </li>
+        <li><hr class="dropdown-divider"></li>
+        <li>
+            <a class="dropdown-item" href="#" onclick="window.print()">
+                <span class="me-2">🖨️</span> Imprimir / Salvar PDF
+            </a>
+        </li>
+    </ul>
+</div>

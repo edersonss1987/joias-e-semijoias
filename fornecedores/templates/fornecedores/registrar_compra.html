@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+
+{% block title %}Registrar Compra{% endblock %}
+{% block page_header %}Registrar Compra de Insumos{% endblock %}
+
+{% block content %}
+
+<div class="row g-4">
+    <!-- FORMULÁRIO -->
+    <div class="col-lg-5">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0">📥 Entrada de Material</h5>
+            </div>
+            <div class="card-body">
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+
+                <form method="POST">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Material *</label>
+                        {{ form.material }}
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between">
+                            <label class="form-label">Fornecedor *</label>
+                            <a href="{% url 'cadastrar_fornecedor' %}" class="small text-decoration-none">+ Novo Fornecedor</a>
+                        </div>
+                        {{ form.fornecedor }}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Data da Compra *</label>
+                        {{ form.data_compra }}
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label class="form-label">Quantidade *</label>
+                            {{ form.quantidade }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Custo Unitário (R$) *</label>
+                            {{ form.custo_unitario }}
+                        </div>
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-success">Salvar Compra e Atualizar Estoque</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- HISTÓRICO -->
+    <div class="col-lg-7">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0">Últimas Compras</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-3">Data</th>
+                                <th>Material</th>
+                                <th>Fornecedor</th>
+                                <th class="text-center">Qtd</th>
+                                <th class="text-end pe-3">Custo Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for compra in ultimas_compras %}
+                            <tr>
+                                <td class="ps-3">{{ compra.data_compra|date:"d/m/Y" }}</td>
+                                <td><strong>{{ compra.material.nome }}</strong></td>
+                                <td>{{ compra.fornecedor.nome }}</td>
+                                <td class="text-center"><span class="badge bg-primary">+{{ compra.quantidade }}</span></td>
+                                <td class="text-end pe-3 fw-bold text-success">R$ {{ compra.custo_total|floatformat:2 }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-5">Nenhuma compra registrada.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

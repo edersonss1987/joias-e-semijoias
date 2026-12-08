@@ -1,0 +1,210 @@
+{% extends 'base.html' %}
+
+{% block title %}
+Dashboard
+{% endblock %}
+
+{% block page_header %}
+Dashboard
+{% endblock %}
+
+
+{% block content %}
+
+<!-- TÍTULO -->
+<div class="mb-4">
+    <h4>Visão Geral</h4>
+    <p class="text-muted">
+        Bem-vindo ao painel administrativo do sistema.
+    </p>
+</div>
+
+
+<!-- INDICADORES -->
+<div class="row g-3 mb-4">
+
+    <!-- CLIENTES -->
+    <div class="col-md-3">
+        <div class="card shadow-sm border-0">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <small class="text-muted">Total de Clientes</small>
+                        <h3 class="mt-2 mb-0">{{ total_clientes|default:"0" }}</h3>
+                    </div>
+                    <div class="bg-primary bg-opacity-10 rounded p-3">
+                        <span class="fs-3">👥</span>
+                    </div>
+                </div>
+                <small class="text-muted">Clientes cadastrados</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- PRODUTOS -->
+    <div class="col-md-3">
+        <div class="card shadow-sm border-0">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <small class="text-muted">Total de Produtos</small>
+                        <h3 class="mt-2 mb-0">{{ total_produtos|default:"0" }}</h3>
+                    </div>
+                    <div class="bg-success bg-opacity-10 rounded p-3">
+                        <span class="fs-3">📦</span>
+                    </div>
+                </div>
+                <small class="text-muted">Produtos ativos</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- ESTOQUE -->
+    <div class="col-md-3">
+        <div class="card shadow-sm border-0">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <small class="text-muted">Estoque Total</small>
+                        <h3 class="mt-2 mb-0">{{ total_estoque|default:"0" }}</h3>
+                    </div>
+                    <div class="bg-warning bg-opacity-10 rounded p-3">
+                        <span class="fs-3">🏷️</span>
+                    </div>
+                </div>
+                <small class="text-muted">Unidades disponíveis</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- PRODUTOS INATIVOS -->
+    <div class="col-md-3">
+        <div class="card shadow-sm border-0">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <small class="text-muted">Produtos Inativos</small>
+                        <h3 class="mt-2 mb-0">{{ produtos_inativos|default:"0" }}</h3>
+                    </div>
+                    <div class="bg-danger bg-opacity-10 rounded p-3">
+                        <span class="fs-3">⚠️</span>
+                    </div>
+                </div>
+                <small class="text-muted">Produtos desativados</small>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+
+<!-- ÁREA INFERIOR -->
+<div class="row g-3">
+
+    <!-- ÚLTIMOS PRODUTOS -->
+    <div class="col-lg-8">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Últimos Produtos Cadastrados</h5>
+                <a href="{% url 'produtos_list' %}" class="btn btn-sm btn-outline-primary">
+                    Ver todos
+                </a>
+            </div>
+
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Produto</th>
+                                <th>Preço</th>
+                                <th>Estoque</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for produto in ultimos_produtos %}
+                            <tr>
+                                <td>
+                                    <strong>{{ produto.nome }}</strong><br>
+                                    <small class="text-muted">{{ produto.codigo_peca }}</small>
+                                </td>
+                                <td>R$ {{ produto.preco|floatformat:2 }}</td>
+                                <td>
+                                    <!-- ALERTA DE ESTOQUE BAIXO -->
+                                    {% if produto.estoque <= 5 and produto.estoque > 0 %}
+                                        <span class="badge bg-warning text-dark" title="Estoque Baixo">
+                                            {{ produto.estoque }} un.
+                                        </span>
+                                    {% elif produto.estoque == 0 %}
+                                        <span class="badge bg-danger" title="Esgotado">
+                                            0 un.
+                                        </span>
+                                    {% else %}
+                                        <span class="badge bg-light text-dark border">
+                                            {{ produto.estoque }} un.
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if produto.ativo %}
+                                        <span class="badge bg-success">Ativo</span>
+                                    {% else %}
+                                        <span class="badge bg-danger">Inativo</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-4">
+                                    Nenhum produto cadastrado.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ACESSO RÁPIDO -->
+    <div class="col-lg-4">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white">
+                <h5 class="mb-0">Acesso Rápido</h5>
+            </div>
+
+            <div class="card-body d-flex flex-column gap-3">
+                
+                <!-- BOTÃO NOVO DE VENDAS -->
+                <a href="{% url 'vendas_cadastro' %}" class="btn btn-success w-100 text-start p-3 shadow-sm">
+                    <strong>🛒 &nbsp; Registrar Nova Venda</strong>
+                </a>
+
+                <hr class="my-1 text-muted">
+
+                <a href="{% url 'clientes_cadastro' %}" class="btn btn-outline-primary w-100 text-start p-3">
+                    👥 &nbsp; Cadastrar Cliente
+                </a>
+
+                <a href="{% url 'produtos_cadastro' %}" class="btn btn-outline-success w-100 text-start p-3">
+                    📦 &nbsp; Cadastrar Produto
+                </a>
+
+                <a href="{% url 'clientes_list' %}" class="btn btn-outline-secondary w-100 text-start p-3">
+                    📋 &nbsp; Consultar Clientes
+                </a>
+
+                <a href="{% url 'produtos_list' %}" class="btn btn-outline-secondary w-100 text-start p-3">
+                    🔎 &nbsp; Consultar Produtos
+                </a>
+
+            </div>
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

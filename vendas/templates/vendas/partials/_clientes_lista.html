@@ -1,0 +1,17 @@
+{% if clientes %}
+    <div class="list-group">
+        {% for cliente in clientes %}
+            <form method="POST" action="{% url 'selecionar_cliente' %}">
+                {% csrf_token %}
+                <input type="hidden" name="cliente_id" value="{{ cliente.id }}">
+                <button type="submit" class="list-group-item list-group-item-action text-start w-100">
+                    <strong>{{ cliente.nome }}</strong>
+                    <br>
+                    <small class="text-muted">{{ cliente.celular }}</small>
+                </button>
+            </form>
+        {% endfor %}
+    </div>
+{% elif busca_cliente %}
+    <p class="text-muted mb-0 mt-3">Nenhum cliente encontrado.</p>
+{% endif %}

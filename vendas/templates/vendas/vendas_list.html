@@ -1,0 +1,258 @@
+{% extends 'base.html' %}
+
+{% block title %}
+Dashboard de Vendas
+{% endblock %}
+
+{% block page_header %}
+Dashboard de Vendas
+{% endblock %}
+
+{% block content %}
+
+<!-- MENSAGENS -->
+{% if messages %}
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<!-- TÍTULO -->
+<div class="mb-4">
+    <h4>Visão Geral de Vendas</h4>
+    <p class="text-muted">Acompanhe os indicadores e o desempenho das suas vendas.</p>
+</div>
+
+<!-- INDICADORES (4 CARDS) -->
+<div class="row g-3 mb-4 align-items-stretch">
+    
+    <!-- VENDAS HOJE -->
+    <div class="col-md-3">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-body d-flex flex-column justify-content-between">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <small class="text-muted">Vendas Hoje</small>
+                        <h3 class="mt-2 mb-0">{{ vendas_hoje|default:"0" }}</h3>
+                    </div>
+                    <div class="bg-primary bg-opacity-10 rounded p-3">
+                        <span class="fs-3">🛒</span>
+                    </div>
+                </div>
+                <small class="text-muted mt-2 d-block">Vendas concluídas hoje</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- VENDAS NO MÊS -->
+    <div class="col-md-3">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-body d-flex flex-column justify-content-between">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <small class="text-muted">Vendas no Mês</small>
+                        <h3 class="mt-2 mb-0">{{ quantidade_vendas_mes|default:"0" }}</h3>
+                    </div>
+                    <div class="bg-success bg-opacity-10 rounded p-3">
+                        <span class="fs-3">📈</span>
+                    </div>
+                </div>
+                <small class="text-muted mt-2 d-block">Vendas em {{ mes_atual }}</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- ESTOQUE -->
+    <div class="col-md-3">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-body d-flex flex-column justify-content-between">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <small class="text-muted">Produtos em Estoque</small>
+                        <h3 class="mt-2 mb-0">{{ estoque_total|default:"0" }}</h3>
+                    </div>
+                    <div class="bg-warning bg-opacity-10 rounded p-3">
+                        <span class="fs-3">📦</span>
+                    </div>
+                </div>
+                <small class="text-muted mt-2 d-block">Unidades disponíveis</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- FATURAMENTO -->
+    <div class="col-md-3">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-body d-flex flex-column justify-content-between">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <small class="text-muted">Faturamento do Mês</small>
+                        <h3 class="mt-2 mb-1">R$ {{ faturamento_mes|floatformat:2 }}</h3>
+                    </div>
+                    <div class="bg-success bg-opacity-10 rounded p-3">
+                        <span class="fs-3">💰</span>
+                    </div>
+                </div>
+                <div class="mt-2">
+                    <small class="text-muted d-block" style="font-size: 0.75rem;">
+                        Líquido em {{ mes_atual }}<br>
+                        <span class="text-danger">- R$ {{ descontos_mes|floatformat:2 }} em descontos</span>
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div> <!-- FIM DOS INDICADORES -->
+
+
+<!-- ÁREA INFERIOR -->
+<div class="row g-3">
+
+    <!-- GRÁFICO E LISTAGEM -->
+    <div class="col-lg-8">
+        
+        <!-- GRÁFICO -->
+        <div class="card shadow-sm border-0 mb-3">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Desempenho (Últimos 6 meses)</h5>
+                <a href="{% url 'vendas_historico' %}" class="btn btn-sm btn-outline-primary">
+                    Ver B.I. Completo
+                </a>
+            </div>
+            <div class="card-body">
+                {% if chart_data == '[]' %}
+                    <div class="text-center text-muted py-5">
+                        <span class="fs-1">📊</span>
+                        <p class="mt-3">Nenhuma venda registrada nos últimos 6 meses.</p>
+                    </div>
+                {% else %}
+                    <canvas id="graficoResumo" style="max-height: 250px;"></canvas>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- ÚLTIMAS VENDAS -->
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Últimas Vendas Realizadas</h5>
+                <a href="{% url 'vendas_realizadas' %}" class="btn btn-sm btn-outline-primary">
+                    Ver todas
+                </a>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-3"># ID</th>
+                                <th>Data</th>
+                                <th>Cliente</th>
+                                <th class="text-end pe-3">Valor</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for venda in ultimas_vendas %}
+                            <tr>
+                                <td class="ps-3"><strong>#{{ venda.id }}</strong></td>
+                                <td>{{ venda.data_venda|date:"d/m/Y H:i" }}</td>
+                                <td>{{ venda.cliente.nome|default:"Sem cliente" }}</td>
+                                <td class="text-end pe-3 fw-bold text-success">
+                                    R$ {{ venda.valor_total|floatformat:2 }}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-4">
+                                    Nenhuma venda realizada ainda.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ACESSO RÁPIDO -->
+    <div class="col-lg-4">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white">
+                <h5 class="mb-0">Acesso Rápido</h5>
+            </div>
+
+            <div class="card-body d-flex flex-column gap-3">
+                <a href="{% url 'vendas_cadastro' %}" class="btn btn-primary w-100 text-start p-3 shadow-sm">
+                    <strong>🛒 &nbsp; Registrar Nova Venda</strong>
+                </a>
+
+                <hr class="my-1 text-muted">
+
+                <a href="{% url 'vendas_realizadas' %}" class="btn btn-outline-secondary w-100 text-start p-3">
+                    📋 &nbsp; Auditoria de Vendas
+                </a>
+
+                <a href="{% url 'vendas_historico' %}" class="btn btn-outline-secondary w-100 text-start p-3">
+                    📊 &nbsp; Relatórios (B.I.)
+                </a>
+
+                <a href="{% url 'produtos_list' %}" class="btn btn-outline-secondary w-100 text-start p-3">
+                    📦 &nbsp; Consultar Estoque
+                </a>
+            </div>
+        </div>
+    </div>
+
+</div> <!-- FIM DA ÁREA INFERIOR -->
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const canvas = document.getElementById('graficoResumo');
+    if (!canvas) return;
+
+    const labels = {{ chart_labels|safe }};
+    const data = {{ chart_data|safe }};
+
+    const ctx = canvas.getContext('2d');
+    
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Faturamento (R$)',
+                data: data,
+                backgroundColor: 'rgba(13, 110, 253, 0.7)', 
+                borderRadius: 5
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return 'R$ ' + value.toLocaleString('pt-BR');
+                        }
+                    }
+                }
+            },
+            plugins: {
+                legend: { display: false }
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

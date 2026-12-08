@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+
+{% block title %}Usuários do Sistema{% endblock %}
+{% block page_header %}Configurações > Usuários do Sistema{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-1">Usuários do Sistema</h4>
+        <p class="text-muted mb-0">Gerencie os acessos e perfis dos usuários.</p>
+    </div>
+    <a href="{% url 'criar_usuario' %}" class="btn btn-primary">+ Novo Usuário</a>
+</div>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show">{{ message }}</div>
+    {% endfor %}
+{% endif %}
+
+<div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">E-mail</th>
+                        <th>Perfil</th>
+                        <th>Status</th>
+                        <th class="text-center pe-4">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for usuario in usuarios %}
+                    <tr>
+                        <td class="ps-4"><strong>{{ usuario.email }}</strong></td>
+                        <td>
+                            {% if usuario.perfil %}
+                                <span class="badge bg-info text-dark">{{ usuario.perfil.nome_perfil }}</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Sem Perfil</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if usuario.is_active %}
+                                <span class="badge bg-success">Ativo</span>
+                            {% else %}
+                                <span class="badge bg-danger">Bloqueado</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center pe-4">
+                            <a href="{% url 'editar_usuario' usuario.id %}" class="btn btn-sm btn-outline-primary" title="Editar Perfil">
+                                ✏️ Editar
+                            </a>
+                            
+                            <a href="{% url 'resetar_senha' usuario.id %}" class="btn btn-sm btn-outline-warning" title="Redefinir Senha">
+                                🔑
+                            </a>
+                            
+                            {% if usuario != request.user %}
+                            <form method="POST" action="{% url 'excluir_usuario' usuario.id %}" style="display: inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Bloquear Acesso"
+                                        onclick="return confirm('Deseja realmente bloquear o acesso de {{ usuario.email }}?')">
+                                    🗑️
+                                </button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

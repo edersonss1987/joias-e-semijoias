@@ -1,0 +1,21 @@
+<script>
+    function exportar(formato) {
+        const dataInicio = document.getElementById('filtro_data_inicio')?.value || '';
+        const dataFim = document.getElementById('filtro_data_fim')?.value || '';
+        
+        // Captura os filtros extras (se existirem na página)
+        const fornecedor = document.getElementById('filtro_fornecedor')?.value || '';
+        const tipo = document.getElementById('filtro_tipo')?.value || '';
+
+        const urlBase = "{{ url_exportar }}";
+        
+        if (!urlBase || urlBase === "None") {
+            alert("A exportação não está configurada para este relatório.");
+            return;
+        }
+
+        // Monta a URL com todos os parâmetros
+        const url = `${urlBase}?formato=${formato}&data_inicio=${dataInicio}&data_fim=${dataFim}&fornecedor=${fornecedor}&tipo=${tipo}`;
+        window.open(url, '_blank');
+    }
+</script>

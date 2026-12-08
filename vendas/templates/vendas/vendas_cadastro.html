@@ -1,0 +1,328 @@
+{% extends 'base.html' %}
+
+{% block title %}
+Nova Venda
+{% endblock %}
+
+{% block page_header %}
+Nova Venda
+{% endblock %}
+
+{% block content %}
+
+<!-- MENSAGENS DO DJANGO -->
+{% if messages %}
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<div class="row g-4">
+
+    <!-- COLUNA ESQUERDA: CLIENTES E PRODUTOS -->
+    <div class="col-lg-8">
+
+        <!-- SELEÇÃO DO CLIENTE -->
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0">👤 Selecionar Cliente</h5>
+            </div>
+            <div class="card-body">
+
+                <div class="input-group mb-3">
+                    <span class="input-group-text bg-white">🔍</span>
+                    <input
+                        type="text"
+                        id="input-busca-cliente"
+                        name="busca_cliente"
+                        class="form-control"
+                        placeholder="Digite o nome, celular ou e-mail..."
+                        value="{{ busca_cliente }}"
+                        autocomplete="off"
+                    >
+                </div>
+
+                <div id="lista-clientes">
+                    {% if clientes %}
+                        {% include 'vendas/partials/_clientes_lista.html' %}
+                    {% endif %}
+                </div>
+
+                {% if cliente_selecionado %}
+                    <div class="alert alert-success mt-3 mb-0">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <small>Cliente selecionado:</small><br>
+                                <strong>{{ cliente_selecionado.nome }}</strong><br>
+                                <small>{{ cliente_selecionado.celular }}</small>
+                            </div>
+                            <span class="fs-4">✓</span>
+                        </div>
+                    </div>
+                {% else %}
+                    <div id="aviso-sem-cliente" class="text-muted small mt-2">
+                        Nenhum cliente selecionado.
+                    </div>
+                {% endif %}
+
+            </div>
+        </div>
+
+        <!-- SELEÇÃO DOS PRODUTOS -->
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0">📦 Selecionar Produtos</h5>
+            </div>
+            <div class="card-body">
+
+                <form method="GET">
+                    <input type="hidden" name="pesquisar_produto" value="1">
+                    <div class="row g-2 mb-4">
+                        <div class="col-md-4">
+                            <select name="tipo" class="form-select">
+                                <option value="">Todos os tipos</option>
+                                {% for valor, descricao in tipos_peca %}
+                                    <option value="{{ valor }}" {% if tipo_selecionado == valor %}selected{% endif %}>
+                                        {{ descricao }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <input type="text" name="busca_produto" class="form-control" placeholder="Código ou nome do produto" value="{{ busca_produto }}">
+                        </div>
+
+                        <div class="col-md-2">
+                            <button type="submit" class="btn btn-primary w-100">Buscar</button>
+                        </div>
+                    </div>
+                </form>
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Código</th>
+                                <th>Produto</th>
+                                <th>Tipo</th>
+                                <th>Preço</th>
+                                <th>Estoque</th>
+                                <th>Adicionar</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for produto in produtos %}
+                                <tr>
+                                    <td>{{ produto.codigo_peca }}</td>
+                                    <td><strong>{{ produto.nome }}</strong></td>
+                                    <td>{{ produto.get_tipo_peca_display }}</td>
+                                    <td>R$ {{ produto.preco|floatformat:2 }}</td>
+                                    <td>
+                                        {% if produto.estoque > 0 %}
+                                            <span class="badge bg-success">{{ produto.estoque }}</span>
+                                        {% else %}
+                                            <span class="badge bg-danger">Sem estoque</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <form method="POST" action="{% url 'adicionar_ao_carrinho' %}" class="d-flex gap-2">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="produto_id" value="{{ produto.id }}">
+                                            <input type="number" name="quantidade" class="form-control form-control-sm" value="1" min="1" max="{{ produto.estoque }}" style="width: 65px;" required>
+                                            <button type="submit" class="btn btn-success btn-sm" {% if produto.estoque == 0 %}disabled{% endif %} title="Adicionar ao carrinho">+</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="6" class="text-center text-muted py-4">
+                                        {% if busca_produto or tipo_selecionado %}
+                                            Nenhum produto encontrado.
+                                        {% else %}
+                                            Pesquise um produto para começar.
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- COLUNA DIREITA: CARRINHO -->
+    <div class="col-lg-4">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0">🛒 Carrinho de Compras</h5>
+            </div>
+            <div class="card-body">
+
+                {% for chave, item in carrinho.items %}
+                    <div class="border-bottom py-3">
+                        
+                        <!-- FOTO E NOME ALINHADOS -->
+                        <div class="d-flex align-items-start gap-2">
+                            
+                            <!-- FOTO DO PRODUTO -->
+                            {% if item.foto %}
+                                <img src="{{ item.foto }}" alt="{{ item.nome }}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 5px; border: 1px solid #dee2e6;">
+                            {% else %}
+                                <!-- Ícone genérico se não tiver foto -->
+                                <div class="bg-light rounded d-flex align-items-center justify-content-center" style="width: 50px; height: 50px; border: 1px solid #dee2e6;">
+                                    📦
+                                </div>
+                            {% endif %}
+
+                            <!-- NOME E DETALHES -->
+                            <div class="flex-grow-1">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <strong>{{ item.nome }}</strong><br>
+                                        <small class="text-muted">Código: {{ item.codigo }}</small><br>
+                                        <small class="text-muted">{{ item.quantidade }} x R$ {{ item.preco }}</small>
+                                    </div>
+                                    <div class="text-end">
+                                        <strong>R$ {{ item.subtotal|floatformat:2 }}</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- CONTROLES DO ITEM -->
+                        <div class="d-flex gap-2 mt-2">
+                            <form method="POST" action="{% url 'alterar_item_carrinho' chave %}" class="d-flex gap-1">
+                                {% csrf_token %}
+                                <input type="number" name="quantidade" value="{{ item.quantidade }}" min="1" class="form-control form-control-sm" style="width: 70px;">
+                                <button type="submit" class="btn btn-sm btn-outline-primary">Alterar</button>
+                            </form>
+
+                            <form method="POST" action="{% url 'remover_item_carrinho' chave %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Remover</button>
+                            </form>
+                        </div>
+                    </div>
+                {% empty %}
+                    <div class="text-center py-4">
+                        <div class="fs-1">🛍️</div>
+                        <p class="text-muted mb-0">Seu carrinho está vazio.</p>
+                        <small class="text-muted">Adicione produtos para iniciar uma venda.</small>
+                    </div>
+                {% endfor %}
+
+                <!-- RESUMO FINANCEIRO E DESCONTO -->
+                <hr>
+
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">Subtotal</span>
+                    <strong>R$ {{ subtotal|floatformat:2 }}</strong>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted">Desconto</span>
+                    <form method="POST" action="{% url 'aplicar_desconto' %}" class="d-flex align-items-center gap-1">
+                        {% csrf_token %}
+                        <span class="text-muted me-1">R$</span>
+                        <input type="number" name="desconto" value="{{ desconto|floatformat:2 }}" 
+                               class="form-control form-control-sm text-end" style="width: 80px;" step="0.01" min="0">
+                        <button type="submit" class="btn btn-sm btn-outline-primary" title="Aplicar desconto">✓</button>
+                    </form>
+                </div>
+
+                <hr>
+
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Total</h5>
+                    <h4 class="text-success mb-0">R$ {{ total_com_desconto|floatformat:2 }}</h4>
+                </div>
+
+                <!-- FORMA DE PAGAMENTO + FINALIZAR -->
+                <form method="POST" action="{% url 'finalizar_venda' %}" class="mt-4">
+                    {% csrf_token %}
+
+                    <label class="form-label">Forma de pagamento *</label>
+                    <select name="forma_pagamento" class="form-select" required>
+                        <option value="">Selecione a forma de pagamento</option>
+                        <option value="dinheiro">Dinheiro</option>
+                        <option value="pix">PIX</option>
+                        <option value="credito">Cartão de Crédito</option>
+                        <option value="debito">Cartão de Débito</option>
+                        <option value="transferencia">Transferência</option>
+                        <option value="outro">Outro</option>
+                    </select>
+
+                    <div class="d-grid mt-4">
+                        <button type="submit" class="btn btn-success btn-lg" {% if not carrinho or not cliente_selecionado %}disabled{% endif %}>
+                            Finalizar Venda
+                        </button>
+                    </div>
+
+                    {% if not cliente_selecionado %}
+                        <small class="text-danger d-block mt-2">Selecione um cliente para habilitar.</small>
+                    {% elif not carrinho %}
+                        <small class="text-danger d-block mt-2">Adicione produtos ao carrinho.</small>
+                    {% endif %}
+                </form>
+
+                <div class="d-grid mt-2">
+                    <form method="POST" action="{% url 'limpar_carrinho' %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline-secondary w-100" onclick="return confirm('Deseja limpar o carrinho?')">
+                            Cancelar / Limpar carrinho
+                        </button>
+                    </form>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const inputBusca = document.getElementById('input-busca-cliente');
+    const listaClientes = document.getElementById('lista-clientes');
+    const avisoSemCliente = document.getElementById('aviso-sem-cliente');
+    
+    let timeoutId;
+
+    inputBusca.addEventListener('input', function() {
+        const termo = this.value.trim();
+        clearTimeout(timeoutId);
+
+        if (termo.length > 0) {
+            if (avisoSemCliente) avisoSemCliente.style.display = 'none';
+        }
+
+        timeoutId = setTimeout(() => {
+            if (termo.length < 2) {
+                listaClientes.innerHTML = '';
+                return;
+            }
+
+            listaClientes.innerHTML = '<div class="text-center text-muted py-3"><div class="spinner-border spinner-border-sm" role="status"></div> Buscando...</div>';
+
+            fetch(`{% url 'buscar_clientes_ajax' %}?q=${encodeURIComponent(termo)}`)
+                .then(response => response.json())
+                .then(data => {
+                    listaClientes.innerHTML = data.html;
+                })
+                .catch(error => {
+                    console.error('Erro na busca:', error);
+                    listaClientes.innerHTML = '<p class="text-danger small mt-2">Erro ao buscar clientes.</p>';
+                });
+        }, 400); 
+    });
+});
+</script>
+{% endblock %}

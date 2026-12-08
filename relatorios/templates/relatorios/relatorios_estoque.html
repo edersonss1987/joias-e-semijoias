@@ -1,0 +1,176 @@
+{% extends 'base.html' %}
+{% load relatorios_filters %}
+
+{% block title %}
+Posição de Estoque
+{% endblock %}
+
+{% block page_header %}
+Relatórios
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    @media print {
+        .sidebar, .header, .footer, .dropdown, form, .btn { display: none !important; }
+        .main-content { margin: 0 !important; padding: 0 !important; width: 100% !important; }
+        .content { padding: 0 !important; }
+        body { background-color: white !important; }
+        .card { box-shadow: none !important; border: 1px solid #dee2e6 !important; break-inside: avoid; }
+    }
+    .badge-baixo { background-color: #ffc107; color: #000; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- CABEÇALHO DA PÁGINA -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-1">Posição de Estoque</h4>
+        <p class="text-muted mb-0">Capital investido, potencial de venda e alerta de reposição.</p>
+    </div>
+    {% include 'relatorios/partials/_botao_exportar.html' %}
+</div>
+
+<!-- FILTROS -->
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-body bg-light">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label text-muted small mb-1">Buscar Produto</label>
+                <input type="text" name="busca" class="form-control" placeholder="Nome ou código..." value="{{ busca }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label text-muted small mb-1">Tipo de Produto</label>
+                <select name="tipo" class="form-select">
+                    <option value="">Todos os tipos</option>
+                    {% for valor, descricao in tipos_peca %}
+                        <option value="{{ valor }}" {% if tipo_filtro == valor %}selected{% endif %}>
+                            {{ descricao }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label text-muted small mb-1">Fornecedor</label>
+                <select name="fornecedor" class="form-select">
+                    <option value="">Todos os fornecedores</option>
+                    {% for forn in fornecedores %}
+                        <option value="{{ forn }}" {% if fornecedor_filtro == forn %}selected{% endif %}>
+                            {{ forn }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary w-100">Filtrar</button>
+                <a href="{% url 'relatorios_estoque' %}" class="btn btn-outline-secondary w-100">Limpar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- INDICADORES -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card shadow-sm border-0 h-100 bg-danger bg-opacity-10">
+            <div class="card-body">
+                <small class="text-muted fw-bold">Capital Investido</small>
+                <h3 class="mt-2 mb-0 text-danger">R$ {{ custo_total|floatformat:2 }}</h3>
+                <small class="text-muted">Total pago nas peças em estoque</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card shadow-sm border-0 h-100 bg-primary bg-opacity-10">
+            <div class="card-body">
+                <small class="text-muted fw-bold">Potencial de Venda</small>
+                <h3 class="mt-2 mb-0 text-primary">R$ {{ valor_venda|floatformat:2 }}</h3>
+                <small class="text-muted">Se vender todo o estoque</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card shadow-sm border-0 h-100 bg-success bg-opacity-10">
+            <div class="card-body">
+                <small class="text-muted fw-bold">Lucro Esperado</small>
+                <h3 class="mt-2 mb-0 text-success">R$ {{ lucro_potencial|floatformat:2 }}</h3>
+                <small class="text-muted">Margem Bruta esperada</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-body">
+                <small class="text-muted fw-bold">Total de Peças</small>
+                <h3 class="mt-2 mb-0">{{ total_pecas }} un.</h3>
+                <small class="text-muted">Itens disponíveis na loja</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- TABELA DETALHADA -->
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-white py-3">
+        <h5 class="mb-0">Produtos em Estoque</h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-3">Código</th>
+                        <th>Produto</th>
+                        <th>Fornecedor</th>
+                        <th class="text-center">Qtd</th>
+                        <th class="text-end">Custo Unit.</th>
+                        <th class="text-end">Custo Total</th>
+                        <th class="text-end">Preço Venda</th>
+                        <th class="text-end pe-3">Lucro Esperado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in produtos %}
+                    <tr>
+                        <td class="ps-3">{{ p.codigo_peca }}</td>
+                        <td>
+                            <strong>{{ p.nome }}</strong><br>
+                            <small class="text-muted">{{ p.get_tipo_peca_display }}</small>
+                        </td>
+                        <td>{{ p.fornecedor }}</td>
+                        <td class="text-center">
+                            {% if p.estoque <= 5 %}
+                                <span class="badge badge-baixo" title="Estoque baixo, repor!">⚠️ {{ p.estoque }}</span>
+                            {% else %}
+                                <span class="badge bg-light text-dark border">{{ p.estoque }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end text-muted">R$ {{ p.preco_compra|floatformat:2 }}</td>
+                        <td class="text-end text-danger fw-bold">R$ {{ p.preco_compra|multiply:p.estoque|floatformat:2 }}</td>
+                        <td class="text-end text-primary">R$ {{ p.preco|floatformat:2 }}</td>
+                        <td class="text-end pe-3 text-success fw-bold">R$ {{ p.preco|multiply:p.estoque|floatformat:2 }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center text-muted py-5">
+                            <span class="fs-1 d-block mb-3">📦</span>
+                            Nenhum produto encontrado com os filtros selecionados.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+    {% include 'relatorios/partials/_script_exportar.html' %}
+{% endblock %}

@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+
+{% block title %}
+Marketing WhatsApp
+{% endblock %}
+
+{% block page_header %}
+Marketing
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    @media print {
+        .sidebar, .header, .footer, .dropdown, form, .btn, .nav-tabs { display: none !important; }
+        .main-content { margin: 0 !important; padding: 0 !important; width: 100% !important; }
+        .content { padding: 0 !important; }
+        body { background-color: white !important; }
+        .card { box-shadow: none !important; border: 1px solid #dee2e6 !important; break-inside: avoid; }
+    }
+    .btn-whatsapp {
+        background-color: #25D366;
+        color: white;
+        border: none;
+    }
+    .btn-whatsapp:hover {
+        background-color: #128C7E;
+        color: white;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-1">Relacionamento com Cliente (WhatsApp)</h4>
+        <p class="text-muted mb-0">Gere mensagens prontas para reativar clientes e parabenizar aniversariantes.</p>
+    </div>
+</div>
+
+<!-- MENU DE ABAS -->
+<ul class="nav nav-tabs mb-4" id="myTab" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active fw-bold" id="aniversario-tab" data-bs-toggle="tab" data-bs-target="#aniversario" type="button" role="tab" aria-controls="aniversario" aria-selected="true">
+            🎂 Aniversariantes de {{ mes_nome }}
+            <span class="badge bg-primary ms-2">{{ aniversariantes|length }}</span>
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link fw-bold" id="inativos-tab" data-bs-toggle="tab" data-bs-target="#inativos" type="button" role="tab" aria-controls="inativos" aria-selected="false">
+            💤 Clientes Inativos (60 dias)
+            <span class="badge bg-danger ms-2">{{ inativos|length }}</span>
+        </button>
+    </li>
+</ul>
+
+<!-- CONTEÚDO DAS ABAS -->
+<div class="tab-content" id="myTabContent">
+    
+    <!-- ABA ANIVERSARIANTES -->
+    <div class="tab-pane fade show active" id="aniversario" role="tabpanel" aria-labelledby="aniversario-tab">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-4">Dia</th>
+                                <th>Cliente</th>
+                                <th>Celular</th>
+                                <th class="text-end pe-4">Ação</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in aniversariantes %}
+                            <tr>
+                                <td class="ps-4"><h4 class="mb-0 text-primary">{{ item.dia }}</h4></td>
+                                <td>
+                                    <strong>{{ item.cliente.nome }}</strong>
+                                </td>
+                                <td>{{ item.cliente.celular }}</td>
+                                <td class="text-end pe-4">
+                                    <a href="{{ item.link }}" target="_blank" class="btn btn-sm btn-whatsapp px-3 rounded-pill fw-bold">
+                                        <i class="me-1">💬</i> Enviar Parabéns
+                                    </a>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-5">
+                                    <span class="fs-1 d-block mb-3">🎂</span>
+                                    Nenhum aniversariante neste mês.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ABA INATIVOS -->
+    <div class="tab-pane fade" id="inativos" role="tabpanel" aria-labelledby="inativos-tab">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-4">Cliente</th>
+                                <th>Celular</th>
+                                <th class="text-end pe-4">Ação</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in inativos %}
+                            <tr>
+                                <td class="ps-4">
+                                    <strong>{{ item.cliente.nome }}</strong><br>
+                                    <small class="text-muted">Cliente desde: {{ item.cliente.created_at|date:"d/m/Y" }}</small>
+                                </td>
+                                <td>{{ item.cliente.celular }}</td>
+                                <td class="text-end pe-4">
+                                    <a href="{{ item.link }}" target="_blank" class="btn btn-sm btn-whatsapp px-3 rounded-pill fw-bold">
+                                        <i class="me-1">💬</i> Enviar Reativação
+                                    </a>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="3" class="text-center text-muted py-5">
+                                    <span class="fs-1 d-block mb-3">🌟</span>
+                                    Todos os seus clientes estão ativos! Ótimo trabalho.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

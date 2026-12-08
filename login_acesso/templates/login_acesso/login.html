@@ -1,0 +1,87 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Gederlu Joias</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <style>
+        /* Fundo com a imagem */
+        body {
+            background-image: url("{% static 'img/logo-fundo.jpg' %}");
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            position: relative;
+        }
+
+        /* Camada escura semi-transparente para o formulário ficar legível */
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6); /* 60% de escurecimento */
+            z-index: 1;
+        }
+
+        /* Card de login */
+        .login-card {
+            position: relative;
+            z-index: 2;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+            padding: 40px;
+            width: 100%;
+            max-width: 420px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="login-card">
+        <div class="text-center mb-4">
+            <h3 class="fw-bold" style="color: #b8860b;">Gederlu Joias</h3>
+            <p class="text-muted">Painel Administrativo</p>
+        </div>
+
+        <!-- Mensagens de erro -->
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} py-2 text-center">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+
+        <form method="POST">
+            {% csrf_token %}
+            
+            <div class="mb-3">
+                <label class="form-label">E-mail</label>
+                <input type="email" name="email" class="form-control form-control-lg" placeholder="seu@email.com" required>
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label">Senha</label>
+                <input type="password" name="password" class="form-control form-control-lg" placeholder="Sua senha" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 btn-lg">Entrar</button>
+        </form>
+
+        <div class="text-center mt-4">
+            <a href="{% url 'password_reset' %}" class="text-decoration-none text-muted">Esqueci minha senha</a>
+        </div>
+    </div>
+
+</body>
+</html>
